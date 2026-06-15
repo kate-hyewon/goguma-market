@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/* 🍠 고구마 농장 테마 색상 */
+:root {
+  --background: #fdf3e3; /* 따뜻한 미색(밭 흙 위 햇살) */
+  --foreground: #3d2a1e; /* 진한 흙갈색 글자 */
+
+  --goguma-skin: #8c3b5a;   /* 고구마 껍질 자주색 */
+  --goguma-skin-deep: #6e2a44;
+  --goguma-flesh: #e89a3c;  /* 고구마 속살 노란주황 */
+  --goguma-flesh-soft: #f4c07a;
+  --soil: #7a5230;          /* 흙 */
+  --soil-soft: #a47b4f;
+  --leaf: #5d8a3a;          /* 잎사귀 초록 */
+  --leaf-soft: #8fbf5e;
+  --cream: #fff8ec;         /* 카드 크림색 */
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-goguma: var(--goguma-skin);
+  --color-goguma-deep: var(--goguma-skin-deep);
+  --color-flesh: var(--goguma-flesh);
+  --color-flesh-soft: var(--goguma-flesh-soft);
+  --color-soil: var(--soil);
+  --color-soil-soft: var(--soil-soft);
+  --color-leaf: var(--leaf);
+  --color-leaf-soft: var(--leaf-soft);
+  --color-cream: var(--cream);
+
+  --font-brand: var(--font-jua);
+  --font-sans: var(--font-gowun);
+}
+
+body {
+  background:
+    radial-gradient(circle at 15% -10%, #fff2d6 0%, rgba(255,242,214,0) 45%),
+    radial-gradient(circle at 100% 0%, #ffe6c0 0%, rgba(255,230,192,0) 40%),
+    linear-gradient(180deg, #fdf3e3 0%, #f6e3c8 55%, #e9cda3 100%);
+  background-attachment: fixed;
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  min-height: 100dvh;
+}
+
+/* 밭이랑 느낌의 하단 흙 무늬 */
+.soil-stripe {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--soil) 0 22px,
+    var(--soil-soft) 22px 44px
+  );
+}

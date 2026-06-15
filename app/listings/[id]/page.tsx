@@ -1,0 +1,155 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { SweetPotato } from "@/components/sweet-potato";
+import { DeleteButton } from "@/components/delete-button";
+import { timeAgo, formatPrice } from "@/lib/utils";
+
+const CATEGORY_EMOJI: Record<string, string> = {
+  "디지털기기": "📱",
+  "생활가전": "🏠",
+  "가구/인테리어": "🛋️",
+  "의류/잡화": "👕",
+  "도서/음반": "📚",
+  "식물": "🌱",
+  "기타": "📦",
+};
+
+export default async function ListingDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const supabase = await createClient();
+
+  const [{ data: listing }, { data: { user } }] = await Promise.all([
+    supabase.from("listings").select("*").eq("id", id).single(),
+    supabase.auth.getUser(),
+  ]);
+
+  if (!listing) notFound();
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("nickname")
+    .eq("id", listing.user_id)
+    .single();
+
+  const sellerNickname = profile?.nickname ?? "고구마 농부";
+  const emoji = CATEGORY_EMOJI[listing.category] ?? "📦";
+  const isOwner = user?.id === listing.user_id;
+
+  return (
+    <div className="flex flex-1 flex-col">
+      {/* 상단 바 */}
+      <header className="flex items-center gap-3 px-5 py-4">
+        <Link
+          href="/listings"
+          className="rounded-full p-1.5 transition hover:bg-flesh-soft/30"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="text-soil"
+          >
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </Link>
+        <div className="flex items-center gap-2">
+          <SweetPotato className="h-7 w-7" />
+          <span className="font-brand text-lg text-goguma">상품 상세</span>
+        </div>
+        {/* 내 글일 때만 수정 버튼을 헤더 오른쪽에도 표시 */}
+        {isOwner && (
+          <Link
+            href={`/listings/${id}/edit`}
+            className="ml-auto rounded-full border border-flesh-soft bg-cream/80 px-4 py-1.5 text-sm font-semibold text-soil transition hover:bg-flesh-soft/40"
+          >
+            수정
+          </Link>
+        )}
+      </header>
+
+      {/* 이미지 영역 */}
+      <div className="mx-5 mb-4 flex h-56 items-center justify-center rounded-3xl bg-flesh-soft/30 text-7xl shadow-inner">
+        {emoji}
+      </div>
+
+      <main className="flex-1 px-5 pb-8">
+        {/* 판매자 정보 */}
+        <div className="mb-5 flex items-center gap-3 rounded-2xl border border-flesh-soft/60 bg-cream/80 px-4 py-3 shadow-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-flesh-soft/60 text-xl">
+            🧑‍🌾
+          </div>
+          <div>
+            <p className="font-semibold text-foreground">{sellerNickname}</p>
+            <p className="text-xs text-soil-soft">
+              {isOwner ? "판매자 (나)" : "판매자"}
+            </p>
+          </div>
+        </div>
+
+        {/* 카테고리 뱃지 + 등록 시각 */}
+        <div className="mb-2 flex items-center gap-2">
+          <span className="rounded-full bg-flesh-soft/50 px-2.5 py-0.5 text-xs font-semibold text-soil">
+            {listing.category}
+          </span>
+          <span className="text-xs text-soil-soft">
+            {timeAgo(listing.created_at)}
+          </span>
+        </div>
+
+        {/* 제목 */}
+        <h1 className="mb-3 text-xl font-bold leading-snug text-foreground">
+          {listing.title}
+        </h1>
+
+        {/* 가격 */}
+        <p className="mb-4 text-2xl font-bold text-goguma">
+          {formatPrice(listing.price)}
+        </p>
+
+        {/* 거래 장소 */}
+        {listing.location && (
+          <div className="mb-4 flex items-center gap-1.5 text-sm text-soil">
+            <span>📍</span>
+            <span>{listing.location}</span>
+          </div>
+        )}
+
+        {/* 상품 설명 */}
+        {listing.description && (
+          <div className="mb-6 rounded-2xl border border-flesh-soft/60 bg-cream/80 p-4 shadow-sm">
+            <p className="mb-2 text-sm font-semibold text-soil">상품 설명</p>
+            <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+              {listing.description}
+            </p>
+          </div>
+        )}
+
+        {/* 내 글일 때만 수정·삭제 버튼 */}
+        {isOwner && (
+          <div className="flex gap-3">
+            <Link
+              href={`/listings/${id}/edit`}
+              className="flex-1 rounded-2xl border border-flesh-soft bg-cream/80 py-3 text-center text-base font-semibold text-soil transition hover:bg-flesh-soft/30"
+            >
+              수정하기
+            </Link>
+            <DeleteButton id={id} />
+          </div>
+        )}
+      </main>
+
+      <div className="soil-stripe h-3 w-full" />
+    </div>
+  );
+}
