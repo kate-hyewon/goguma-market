@@ -7,7 +7,10 @@ import { ImageGallery } from "@/components/image-gallery";
 import { LikeButton } from "@/components/like-button";
 import { CommentSection } from "@/components/comment-section";
 import type { CommentNode } from "@/components/comment-item";
+import { AuthorPopover } from "@/components/author-popover";
 import { timeAgo, formatPrice } from "@/lib/utils";
+
+type AuthorInfo = { nickname: string; avatarUrl: string | null; bio: string | null };
 
 // 평평한 댓글 목록을 부모-자식 트리로 묶는다 (대댓글은 1단계만 사용)
 function buildCommentTree(
@@ -20,16 +23,19 @@ function buildCommentTree(
     created_at: string;
     updated_at: string;
   }[],
-  nicknameMap: Record<string, string>,
+  authorMap: Record<string, AuthorInfo>,
 ): CommentNode[] {
   const nodeMap = new Map<string, CommentNode>();
   for (const row of rows) {
+    const author = authorMap[row.user_id];
     nodeMap.set(row.id, {
       id: row.id,
       content: row.content,
       isDeleted: row.is_deleted,
       authorId: row.user_id,
-      authorNickname: nicknameMap[row.user_id] ?? "고구마 농부",
+      authorNickname: author?.nickname ?? "고구마 농부",
+      authorAvatarUrl: author?.avatarUrl ?? null,
+      authorBio: author?.bio ?? null,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       replies: [],
@@ -81,7 +87,7 @@ export default async function ListingDetailPage({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("nickname")
+    .select("nickname, bio, avatar_url")
     .eq("id", listing.user_id)
     .single();
 
@@ -100,12 +106,15 @@ export default async function ListingDetailPage({
   const commentUserIds = [...new Set((commentRows ?? []).map((c) => c.user_id))];
   const { data: commentProfiles } =
     commentUserIds.length > 0
-      ? await supabase.from("profiles").select("id, nickname").in("id", commentUserIds)
+      ? await supabase.from("profiles").select("id, nickname, bio, avatar_url").in("id", commentUserIds)
       : { data: [] };
-  const commentNicknameMap = Object.fromEntries(
-    (commentProfiles ?? []).map((p) => [p.id, p.nickname]),
+  const commentAuthorMap: Record<string, AuthorInfo> = Object.fromEntries(
+    (commentProfiles ?? []).map((p) => [
+      p.id,
+      { nickname: p.nickname, avatarUrl: p.avatar_url, bio: p.bio },
+    ]),
   );
-  const commentTree = buildCommentTree(commentRows ?? [], commentNicknameMap);
+  const commentTree = buildCommentTree(commentRows ?? [], commentAuthorMap);
   const commentCount = (commentRows ?? []).filter((c) => !c.is_deleted).length;
 
   const sellerNickname = profile?.nickname ?? "고구마 농부";
@@ -156,15 +165,14 @@ export default async function ListingDetailPage({
       <main className="flex-1 px-5 pb-8">
         {/* 판매자 정보 */}
         <div className="mb-5 flex items-center gap-3 rounded-2xl border border-flesh-soft/60 bg-cream/80 px-4 py-3 shadow-sm">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-flesh-soft/60 text-xl">
-            🧑‍🌾
-          </div>
-          <div>
-            <p className="font-semibold text-foreground">{sellerNickname}</p>
-            <p className="text-xs text-soil-soft">
-              {isOwner ? "판매자 (나)" : "판매자"}
-            </p>
-          </div>
+          <AuthorPopover
+            userId={listing.user_id}
+            nickname={sellerNickname}
+            avatarUrl={profile?.avatar_url ?? null}
+            bio={profile?.bio ?? null}
+            avatarSize={40}
+            subtitle={isOwner ? "판매자 (나)" : "판매자"}
+          />
         </div>
 
         {/* 카테고리 뱃지 + 등록 시각 */}

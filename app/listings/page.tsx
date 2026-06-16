@@ -75,6 +75,12 @@ export default async function ListingsPage() {
         </div>
         <div className="flex items-center gap-3">
           <Link
+            href="/mypage"
+            className="text-sm font-semibold text-soil transition hover:text-goguma"
+          >
+            마이페이지
+          </Link>
+          <Link
             href="/listings/new"
             className="rounded-full bg-goguma px-4 py-1.5 text-sm font-semibold text-cream shadow-sm transition hover:bg-goguma-deep"
           >

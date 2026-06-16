@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createComment, updateComment, deleteComment } from "@/app/actions/comments";
 import { CommentForm } from "@/components/comment-form";
+import { AuthorPopover } from "@/components/author-popover";
 import { timeAgo } from "@/lib/utils";
 
 export type CommentNode = {
@@ -11,6 +12,8 @@ export type CommentNode = {
   isDeleted: boolean;
   authorId: string;
   authorNickname: string;
+  authorAvatarUrl: string | null;
+  authorBio: string | null;
   createdAt: string;
   updatedAt: string;
   replies: CommentNode[];
@@ -41,7 +44,13 @@ export function CommentItem({
           ) : (
             <>
               <div className="flex items-center gap-1.5">
-                <span className="text-sm font-semibold text-soil">{comment.authorNickname}</span>
+                <AuthorPopover
+                  userId={comment.authorId}
+                  nickname={comment.authorNickname}
+                  avatarUrl={comment.authorAvatarUrl}
+                  bio={comment.authorBio}
+                  avatarSize={24}
+                />
                 <span className="text-[11px] text-soil-soft">{timeAgo(comment.createdAt)}</span>
               </div>
               {isEditing ? (
