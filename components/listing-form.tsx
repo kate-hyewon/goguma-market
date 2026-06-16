@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import type { ListingResult } from "@/app/actions/listings";
+import { ImagePicker, type ExistingImage } from "@/components/image-picker";
 
 const CATEGORIES = [
   "디지털기기",
@@ -27,10 +28,12 @@ type InitialValues = {
 export function ListingForm({
   action,
   initialValues,
+  existingImages,
   submitLabel = "판매글 올리기 🍠",
 }: {
   action: Action;
   initialValues?: InitialValues;
+  existingImages?: ExistingImage[];
   submitLabel?: string;
 }) {
   const router = useRouter();
@@ -41,6 +44,9 @@ export function ListingForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-5">
+      {/* 사진 */}
+      <ImagePicker existingImages={existingImages} />
+
       {/* 제목 */}
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-semibold text-soil">제목 *</span>

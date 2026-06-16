@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { SweetPotato } from "@/components/sweet-potato";
 import { DeleteButton } from "@/components/delete-button";
+import { ImageGallery } from "@/components/image-gallery";
 import { timeAgo, formatPrice } from "@/lib/utils";
 
 const CATEGORY_EMOJI: Record<string, string> = {
@@ -29,6 +30,12 @@ export default async function ListingDetailPage({
   ]);
 
   if (!listing) notFound();
+
+  const { data: images } = await supabase
+    .from("listing_images")
+    .select("id, url")
+    .eq("listing_id", id)
+    .order("created_at", { ascending: true });
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -79,9 +86,7 @@ export default async function ListingDetailPage({
       </header>
 
       {/* 이미지 영역 */}
-      <div className="mx-5 mb-4 flex h-56 items-center justify-center rounded-3xl bg-flesh-soft/30 text-7xl shadow-inner">
-        {emoji}
-      </div>
+      <ImageGallery images={images ?? []} fallbackEmoji={emoji} />
 
       <main className="flex-1 px-5 pb-8">
         {/* 판매자 정보 */}

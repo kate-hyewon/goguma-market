@@ -25,6 +25,12 @@ export default async function EditListingPage({
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || user.id !== listing.user_id) redirect(`/listings/${id}`);
 
+  const { data: images } = await supabase
+    .from("listing_images")
+    .select("id, url")
+    .eq("listing_id", id)
+    .order("created_at", { ascending: true });
+
   // id를 updateListing에 미리 바인딩해서 폼에 넘겨줍니다.
   const boundAction = updateListing.bind(null, id);
 
@@ -62,6 +68,7 @@ export default async function EditListingPage({
           <ListingForm
             action={boundAction}
             initialValues={listing}
+            existingImages={images ?? []}
             submitLabel="수정 완료 ✏️"
           />
         </div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { timeAgo, formatPrice } from "@/lib/utils";
 
 // 카테고리별 이모지(사진 없을 때 대신 보여줄 아이콘)
@@ -24,9 +25,11 @@ type Listing = {
 export function ListingCard({
   listing,
   sellerNickname,
+  coverImageUrl,
 }: {
   listing: Listing;
   sellerNickname: string;
+  coverImageUrl?: string;
 }) {
   const emoji = CATEGORY_EMOJI[listing.category] ?? "📦";
 
@@ -35,9 +38,13 @@ export function ListingCard({
       href={`/listings/${listing.id}`}
       className="flex gap-4 rounded-2xl px-1 py-4 transition hover:bg-flesh-soft/20 active:bg-flesh-soft/30"
     >
-      {/* 이미지 자리 — 사진 없을 때 카테고리 이모지 */}
-      <div className="flex h-24 w-24 flex-shrink-0 items-center justify-center rounded-2xl bg-flesh-soft/40 text-4xl">
-        {emoji}
+      {/* 대표 사진 — 없으면 카테고리 이모지 */}
+      <div className="relative flex h-24 w-24 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-flesh-soft/40 text-4xl">
+        {coverImageUrl ? (
+          <Image src={coverImageUrl} alt={listing.title} fill sizes="96px" className="object-cover" />
+        ) : (
+          emoji
+        )}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">

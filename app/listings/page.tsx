@@ -25,6 +25,24 @@ export default async function ListingsPage() {
     (profiles ?? []).map((p) => [p.id, p.nickname]),
   );
 
+  // 대표 사진(각 판매글의 가장 먼저 올린 사진) 일괄 조회
+  const listingIds = (listings ?? []).map((l) => l.id);
+  const { data: images } =
+    listingIds.length > 0
+      ? await supabase
+          .from("listing_images")
+          .select("listing_id, url, created_at")
+          .in("listing_id", listingIds)
+          .order("created_at", { ascending: true })
+      : { data: [] };
+
+  const coverImageMap: Record<string, string> = {};
+  for (const image of images ?? []) {
+    if (!(image.listing_id in coverImageMap)) {
+      coverImageMap[image.listing_id] = image.url;
+    }
+  }
+
   return (
     <div className="flex flex-1 flex-col">
       {/* 상단 바 */}
@@ -71,6 +89,7 @@ export default async function ListingsPage() {
                 key={listing.id}
                 listing={listing}
                 sellerNickname={nicknameMap[listing.user_id] ?? "고구마 농부"}
+                coverImageUrl={coverImageMap[listing.id]}
               />
             ))}
           </div>
