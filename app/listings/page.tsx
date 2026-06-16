@@ -43,6 +43,28 @@ export default async function ListingsPage() {
     }
   }
 
+  // 좋아요 수 / 댓글 수(삭제된 댓글 제외) 일괄 집계
+  const [{ data: likeRows }, { data: commentRows }] =
+    listingIds.length > 0
+      ? await Promise.all([
+          supabase.from("listing_likes").select("listing_id").in("listing_id", listingIds),
+          supabase
+            .from("listing_comments")
+            .select("listing_id")
+            .in("listing_id", listingIds)
+            .eq("is_deleted", false),
+        ])
+      : [{ data: [] }, { data: [] }];
+
+  const likeCountMap: Record<string, number> = {};
+  for (const row of likeRows ?? []) {
+    likeCountMap[row.listing_id] = (likeCountMap[row.listing_id] ?? 0) + 1;
+  }
+  const commentCountMap: Record<string, number> = {};
+  for (const row of commentRows ?? []) {
+    commentCountMap[row.listing_id] = (commentCountMap[row.listing_id] ?? 0) + 1;
+  }
+
   return (
     <div className="flex flex-1 flex-col">
       {/* 상단 바 */}
@@ -90,6 +112,8 @@ export default async function ListingsPage() {
                 listing={listing}
                 sellerNickname={nicknameMap[listing.user_id] ?? "고구마 농부"}
                 coverImageUrl={coverImageMap[listing.id]}
+                likeCount={likeCountMap[listing.id] ?? 0}
+                commentCount={commentCountMap[listing.id] ?? 0}
               />
             ))}
           </div>

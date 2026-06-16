@@ -26,10 +26,14 @@ export function ListingCard({
   listing,
   sellerNickname,
   coverImageUrl,
+  likeCount = 0,
+  commentCount = 0,
 }: {
   listing: Listing;
   sellerNickname: string;
   coverImageUrl?: string;
+  likeCount?: number;
+  commentCount?: number;
 }) {
   const emoji = CATEGORY_EMOJI[listing.category] ?? "📦";
 
@@ -58,7 +62,15 @@ export function ListingCard({
         <p className="mt-auto font-bold text-foreground">
           {formatPrice(listing.price)}
         </p>
-        <p className="text-xs text-soil-soft">{sellerNickname}</p>
+        <div className="flex items-center gap-2 text-xs text-soil-soft">
+          <span>{sellerNickname}</span>
+          {(likeCount > 0 || commentCount > 0) && (
+            <span className="flex items-center gap-1.5">
+              {likeCount > 0 && <span>❤️ {likeCount}</span>}
+              {commentCount > 0 && <span>💬 {commentCount}</span>}
+            </span>
+          )}
+        </div>
       </div>
     </Link>
   );

@@ -4,7 +4,49 @@ import { createClient } from "@/lib/supabase/server";
 import { SweetPotato } from "@/components/sweet-potato";
 import { DeleteButton } from "@/components/delete-button";
 import { ImageGallery } from "@/components/image-gallery";
+import { LikeButton } from "@/components/like-button";
+import { CommentSection } from "@/components/comment-section";
+import type { CommentNode } from "@/components/comment-item";
 import { timeAgo, formatPrice } from "@/lib/utils";
+
+// 평평한 댓글 목록을 부모-자식 트리로 묶는다 (대댓글은 1단계만 사용)
+function buildCommentTree(
+  rows: {
+    id: string;
+    parent_id: string | null;
+    content: string;
+    is_deleted: boolean;
+    user_id: string;
+    created_at: string;
+    updated_at: string;
+  }[],
+  nicknameMap: Record<string, string>,
+): CommentNode[] {
+  const nodeMap = new Map<string, CommentNode>();
+  for (const row of rows) {
+    nodeMap.set(row.id, {
+      id: row.id,
+      content: row.content,
+      isDeleted: row.is_deleted,
+      authorId: row.user_id,
+      authorNickname: nicknameMap[row.user_id] ?? "고구마 농부",
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      replies: [],
+    });
+  }
+
+  const roots: CommentNode[] = [];
+  for (const row of rows) {
+    const node = nodeMap.get(row.id)!;
+    if (row.parent_id && nodeMap.has(row.parent_id)) {
+      nodeMap.get(row.parent_id)!.replies.push(node);
+    } else {
+      roots.push(node);
+    }
+  }
+  return roots;
+}
 
 const CATEGORY_EMOJI: Record<string, string> = {
   "디지털기기": "📱",
@@ -42,6 +84,29 @@ export default async function ListingDetailPage({
     .select("nickname")
     .eq("id", listing.user_id)
     .single();
+
+  const [{ count: likeCount }, { data: myLike }, { data: commentRows }] = await Promise.all([
+    supabase.from("listing_likes").select("id", { count: "exact", head: true }).eq("listing_id", id),
+    user
+      ? supabase.from("listing_likes").select("id").eq("listing_id", id).eq("user_id", user.id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase
+      .from("listing_comments")
+      .select("id, parent_id, content, is_deleted, user_id, created_at, updated_at")
+      .eq("listing_id", id)
+      .order("created_at", { ascending: true }),
+  ]);
+
+  const commentUserIds = [...new Set((commentRows ?? []).map((c) => c.user_id))];
+  const { data: commentProfiles } =
+    commentUserIds.length > 0
+      ? await supabase.from("profiles").select("id, nickname").in("id", commentUserIds)
+      : { data: [] };
+  const commentNicknameMap = Object.fromEntries(
+    (commentProfiles ?? []).map((p) => [p.id, p.nickname]),
+  );
+  const commentTree = buildCommentTree(commentRows ?? [], commentNicknameMap);
+  const commentCount = (commentRows ?? []).filter((c) => !c.is_deleted).length;
 
   const sellerNickname = profile?.nickname ?? "고구마 농부";
   const emoji = CATEGORY_EMOJI[listing.category] ?? "📦";
@@ -142,7 +207,7 @@ export default async function ListingDetailPage({
 
         {/* 내 글일 때만 수정·삭제 버튼 */}
         {isOwner && (
-          <div className="flex gap-3">
+          <div className="mb-6 flex gap-3">
             <Link
               href={`/listings/${id}/edit`}
               className="flex-1 rounded-2xl border border-flesh-soft bg-cream/80 py-3 text-center text-base font-semibold text-soil transition hover:bg-flesh-soft/30"
@@ -152,6 +217,26 @@ export default async function ListingDetailPage({
             <DeleteButton id={id} />
           </div>
         )}
+
+        {/* 좋아요 */}
+        <div className="mb-6">
+          <LikeButton
+            listingId={id}
+            liked={!!myLike}
+            count={likeCount ?? 0}
+            isLoggedIn={!!user}
+          />
+        </div>
+
+        {/* 댓글 */}
+        <div className="rounded-2xl border border-flesh-soft/60 bg-cream/80 p-4 shadow-sm">
+          <CommentSection
+            listingId={id}
+            comments={commentTree}
+            commentCount={commentCount}
+            currentUserId={user?.id ?? null}
+          />
+        </div>
       </main>
 
       <div className="soil-stripe h-3 w-full" />
